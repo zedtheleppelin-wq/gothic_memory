@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOTHIC - Sound Memory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 950px;
+            min-height: 650px;
+            background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* TITELFOLIE */
+        #titleScreen {
+            background: radial-gradient(ellipse at center, #2a1a2a 0%, #0a0a0a 100%);
+        }
+
+        #titleScreen h1 {
+            font-size: 72px;
+            color: #c9a84c;
+            text-shadow: 0 0 30px rgba(201, 168, 76, 0.3), 0 4px 8px rgba(0,0,0,0.5);
+            letter-spacing: 8px;
+            margin-bottom: 10px;
+            font-weight: normal;
+        }
+
+        #titleScreen .subtitle {
+            color: #888;
+            font-size: 18px;
+            letter-spacing: 4px;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+
+        .gothic-ornament {
+            color: #555;
+            font-size: 24px;
+            margin: 10px 0 30px 0;
+            letter-spacing: 12px;
+        }
+
+        .btn-start {
+            background: linear-gradient(145deg, #c9a84c, #a8893a);
+            color: #1a1a1a;
+            border: none;
+            padding: 18px 60px;
+            font-size: 24px;
+            font-family: 'Georgia', serif;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 8px 25px rgba(201, 168, 76, 0.3);
+            letter-spacing: 3px;
+        }
+
+        .btn-start:hover {
+            transform: scale(1.08);
+            box-shadow: 0 12px 35px rgba(201, 168, 76, 0.5);
+            background: linear-gradient(145deg, #dbb95c, #b8983a);
+        }
+
+        /* SPIELOBERFLÄCHE */
+        #gameScreen {
+            background: linear-gradient(145deg, #1e1e2a, #12121a);
+            padding: 25px;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #333;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 20px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .player-info .color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .player-info .player-name {
+            color: #ddd;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .player-info .score {
+            color: #c9a84c;
+            font-size: 20px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .player-info.active-player {
+            background: rgba(255,255,255,0.12);
+            box-shadow: 0 0 20px rgba(201, 168, 76, 0.1);
+            border: 1px solid rgba(201, 168, 76, 0.2);
+        }
+
+        .turn-indicator {
+            color: #c9a84c;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Memory Grid - 8x4 für 32 Karten */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 850px;
+            margin: 10px auto;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #2a2a3a, #1a1a2a);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            border: 2px solid #333;
+            user-select: none;
+            min-height: 60px;
+        }
+
+        .card:hover:not(.flipped):not(.matched-blue):not(.matched-red) {
+            transform: scale(1.05);
+            border-color: #555;
+        }
+
+        .card.flipped {
+            background: #2a2a3a;
+            border-color: #c9a84c;
+            box-shadow: 0 0 25px rgba(201, 168, 76, 0.2);
+        }
+
+        .card.matched-blue {
+            background: linear-gradient(145deg, #1a3a8a, #0a2a6a);
+            border-color: #4a8af4;
+            cursor: default;
+            box-shadow: 0 0 30px rgba(74, 138, 244, 0.3);
+        }
+
+        .card.matched-red {
+            background: linear-gradient(145deg, #8a1a1a, #6a0a0a);
+            border-color: #f44a4a;
+            cursor: default;
+            box-shadow: 0 0 30px rgba(244, 74, 74, 0.3);
+        }
+
+        .card .card-content {
+            display: none;
+            font-size: 30px;
+            color: #eee;
+        }
+
+        .card.flipped .card-content,
+        .card.matched-blue .card-content,
+        .card.matched-red .card-content {
+            display: block;
+        }
+
+        .card .card-symbol {
+            font-size: 24px;
+            color: #666;
+        }
+
+        .card.flipped .card-symbol {
+            display: none;
+        }
+
+        /* GEWINNER-SCREEN */
+        #winnerScreen {
+            background: radial-gradient(ellipse at center, #2a1a1a 0%, #0a0a0a 100%);
+        }
+
+        .winner-content {
+            text-align: center;
+        }
+
+        .winner-content .trophy {
+            font-size: 80px;
+            margin-bottom: 10px;
+        }
+
+        .winner-content h2 {
+            color: #c9a84c;
+            font-size: 48px;
+            letter-spacing: 4px;
+            margin-bottom: 5px;
+        }
+
+        .winner-content .winner-sub {
+            color: #888;
+            font-size: 20px;
+            margin-bottom: 30px;
+        }
+
+        .winner-content .final-score {
+            color: #ddd;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .winner-content .final-score span {
+            color: #c9a84c;
+            font-weight: bold;
+            font-size: 24px;
+        }
+
+        .btn-restart {
+            background: linear-gradient(145deg, #c9a84c, #a8893a);
+            color: #1a1a1a;
+            border: none;
+            padding: 15px 50px;
+            font-size: 20px;
+            font-family: 'Georgia', serif;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 8px 25px rgba(201, 168, 76, 0.3);
+            letter-spacing: 2px;
+        }
+
+        .btn-restart:hover {
+            transform: scale(1.08);
+            box-shadow: 0 12px 35px rgba(201, 168, 76, 0.5);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 750px) {
+            .screen { padding: 15px; }
+            #titleScreen h1 { font-size: 40px; letter-spacing: 4px; }
+            .memory-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+            .card { min-height: 70px; font-size: 20px; }
+            .game-header { flex-direction: column; align-items: stretch; }
+            .player-info { justify-content: center; }
+            .btn-start { padding: 15px 40px; font-size: 20px; }
+        }
+
+        @media (max-width: 450px) {
+            .memory-grid { gap: 5px; }
+            .card { min-height: 50px; font-size: 16px; }
+            .card .card-content { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== TITELFOLIE ===== -->
+    <div id="titleScreen" class="screen active">
+        <div class="gothic-ornament">✠ ✠ ✠</div>
+        <h1>GOTHIC</h1>
+        <div style="color: #666; font-size: 32px; letter-spacing: 12px; margin-top: -10px;">— Memory —</div>
+        <div class="gothic-ornament">✠ ✠ ✠</div>
+        <div class="subtitle">Ein Spiel für zwei</div>
+        <button class="btn-start" onclick="startGame()">▶ START</button>
+        <div style="margin-top: 20px; color: #444; font-size: 12px; letter-spacing: 2px;">
+            16 Klangpaare warten auf euch
+        </div>
+    </div>
+
+    <!-- ===== SPIELOBERFLÄCHE ===== -->
+    <div id="gameScreen" class="screen">
+        <div class="game-header">
+            <div class="player-info" id="playerBlue">
+                <div class="color-dot" style="background: #4a8af4;"></div>
+                <span class="player-name">Blau</span>
+                <span class="score" id="scoreBlue">0</span>
+            </div>
+            <div class="turn-indicator" id="turnIndicator">● Zug: Blau</div>
+            <div class="player-info" id="playerRed">
+                <div class="color-dot" style="background: #f44a4a;"></div>
+                <span class="player-name">Rot</span>
+                <span class="score" id="scoreRed">0</span>
+            </div>
+        </div>
+
+        <div class="memory-grid" id="memoryGrid"></div>
+
+        <div style="margin-top: 15px; text-align: center; color: #555; font-size: 13px; letter-spacing: 1px;">
+            Klicke auf zwei Karten, um ein Paar zu finden
+        </div>
+    </div>
+
+    <!-- ===== GEWINNER-SCREEN ===== -->
+    <div id="winnerScreen" class="screen">
+        <div class="winner-content">
+            <div class="trophy">🏆</div>
+            <h2 id="winnerName">Spieler Blau</h2>
+            <div class="winner-sub">hat das Spiel gewonnen!</div>
+            <div class="final-score">
+                Punkte: <span id="winnerScore">0</span>
+            </div>
+            <button class="btn-restart" onclick="resetGame()">♻ Noch einmal</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== SOUNDFILES =====
+        // Deine 16 Sound-Dateien als .wav mit fortlaufender Nummerierung
+        const SOUNDS = [
+            'sounds/sound01.wav',
+            'sounds/sound02.wav',
+            'sounds/sound03.wav',
+            'sounds/sound04.wav',
+            'sounds/sound05.wav',
+            'sounds/sound06.wav',
+            'sounds/sound07.wav',
+            'sounds/sound08.wav',
+            'sounds/sound09.wav',
+            'sounds/sound10.wav',
+            'sounds/sound11.wav',
+            'sounds/sound12.wav',
+            'sounds/sound13.wav',
+            'sounds/sound14.wav',
+            'sounds/sound15.wav',
+            'sounds/sound16.wav'
+        ];
+
+        // Symbole für die Karten (passend zum Gothic-Thema)
+        const SYMBOLS = ['🎵', '🎶', '🎼', '🎧', '🎤', '🎹', '🥁', '🎷', '🎺', '🎸', '🪕', '🎻', '🪗', '🎛️', '📯', '🎙️'];
+
+        // ===== SPIELSTATUS =====
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        const totalPairs = SOUNDS.length; // 16
+        let currentPlayer = 'blue'; // 'blue' oder 'red'
+        let scores = { blue: 0, red: 0 };
+        let isLocked = false;
+        let audioCache = {};
+
+        // ===== SCREEN WECHSEL =====
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        // ===== SPIEL STARTEN =====
+        function startGame() {
+            scores = { blue: 0, red: 0 };
+            currentPlayer = 'blue';
+            matchedPairs = 0;
+            flippedCards = [];
+            isLocked = false;
+            updateUI();
+            showScreen('gameScreen');
+            initGame();
+        }
+
+        function resetGame() {
+            startGame();
+        }
+
+        // ===== SPIEL INITIALISIEREN MIT RANDOM =====
+        function initGame() {
+            // 16 Paare erstellen (jeder Sound 2x) = 32 Karten
+            let deck = [];
+            for (let i = 0; i < SOUNDS.length; i++) {
+                deck.push({ 
+                    id: i, 
+                    symbol: SYMBOLS[i % SYMBOLS.length], 
+                    sound: SOUNDS[i], 
+                    matched: false, 
+                    flipped: false, 
+                    player: null 
+                });
+                deck.push({ 
+                    id: i, 
+                    symbol: SYMBOLS[i % SYMBOLS.length], 
+                    sound: SOUNDS[i], 
+                    matched: false, 
+                    flipped: false, 
+                    player: null 
+                });
+            }
+
+            // Mischen (Fisher-Yates) - bei jedem Neustart neu!
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+
+            cards = deck;
+            matchedPairs = 0;
+            flippedCards = [];
+            isLocked = false;
+            
+            // Audio-Cache leeren (bei Neustart)
+            audioCache = {};
+            
+            renderGrid();
+            updateUI();
+        }
+
+        // ===== GRID RENDERN =====
+        function renderGrid() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+
+            cards.forEach((card, index) => {
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.dataset.index = index;
+
+                if (card.matched) {
+                    div.classList.add(card.player === 'blue' ? 'matched-blue' : 'matched-red');
+                }
+
+                if (card.flipped && !card.matched) {
+                    div.classList.add('flipped');
+                }
+
+                const content = document.createElement('div');
+                content.className = 'card-content';
+                content.textContent = card.symbol;
+
+                const symbol = document.createElement('div');
+                symbol.className = 'card-symbol';
+                symbol.textContent = '?';
+
+                div.appendChild(content);
+                div.appendChild(symbol);
+
+                div.addEventListener('click', () => onCardClick(index));
+                grid.appendChild(div);
+            });
+        }
+
+        // ===== KARTE KLICKEN =====
+        function onCardClick(index) {
+            if (isLocked) return;
+            const card = cards[index];
+            if (card.matched) return;
+            if (card.flipped) return;
+            if (flippedCards.length >= 2) return;
+
+            card.flipped = true;
+            flippedCards.push(index);
+            renderGrid();
+
+            // Sound abspielen
+            playSound(card.sound);
+
+            if (flippedCards.length === 2) {
+                isLocked = true;
+                setTimeout(checkMatch, 800);
+            }
+        }
+
+        // ===== PAAR PRÜFEN =====
+        function checkMatch() {
+            const idx1 = flippedCards[0];
+            const idx2 = flippedCards[1];
+            const card1 = cards[idx1];
+            const card2 = cards[idx2];
+
+            if (card1.id === card2.id && idx1 !== idx2) {
+                // Paar gefunden!
+                card1.matched = true;
+                card2.matched = true;
+                card1.player = currentPlayer;
+                card2.player = currentPlayer;
+                scores[currentPlayer]++;
+                matchedPairs++;
+
+                updateUI();
+
+                if (matchedPairs === totalPairs) {
+                    setTimeout(showWinner, 500);
+                    return;
+                }
+
+                flippedCards = [];
+                isLocked = false;
+                renderGrid();
+            } else {
+                // Kein Paar → Karten wieder umdrehen
+                card1.flipped = false;
+                card2.flipped = false;
+                flippedCards = [];
+
+                // Spieler wechseln
+                currentPlayer = (currentPlayer === 'blue' ? 'red' : 'blue');
+                updateUI();
+                renderGrid();
+                isLocked = false;
+            }
+        }
+
+        // ===== SOUND ABSPIELEN (MIT CACHE) =====
+        function playSound(src) {
+            try {
+                // Audio aus Cache laden oder neu erstellen
+                let audio = audioCache[src];
+                if (!audio) {
+                    audio = new Audio(src);
+                    audio.volume = 0.8;
+                    audioCache[src] = audio;
+                }
+                
+                // Sound zurücksetzen und abspielen
+                audio.currentTime = 0;
+                audio.play().catch(e => {
+                    console.warn('Sound konnte nicht abgespielt werden:', src);
+                    console.log('🔊 Sound würde abgespielt werden:', src);
+                });
+            } catch (e) {
+                console.warn('Fehler beim Abspielen:', e);
+            }
+        }
+
+        // ===== UI AKTUALISIEREN =====
+        function updateUI() {
+            document.getElementById('scoreBlue').textContent = scores.blue;
+            document.getElementById('scoreRed').textContent = scores.red;
+
+            const bluePlayer = document.getElementById('playerBlue');
+            const redPlayer = document.getElementById('playerRed');
+            bluePlayer.classList.toggle('active-player', currentPlayer === 'blue');
+            redPlayer.classList.toggle('active-player', currentPlayer === 'red');
+
+            const turnIndicator = document.getElementById('turnIndicator');
+            turnIndicator.textContent = `● Zug: ${currentPlayer === 'blue' ? 'Blau' : 'Rot'}`;
+            turnIndicator.style.color = currentPlayer === 'blue' ? '#4a8af4' : '#f44a4a';
+        }
+
+        // ===== GEWINNER ANZEIGEN =====
+        function showWinner() {
+            let winner = 'blue';
+            let winnerScore = scores.blue;
+            
+            if (scores.red > scores.blue) {
+                winner = 'red';
+                winnerScore = scores.red;
+            } else if (scores.blue > scores.red) {
+                winner = 'blue';
+                winnerScore = scores.blue;
+            } else {
+                // Unentschieden → Blau gewinnt (kannst du ändern)
+                winner = 'blue';
+                winnerScore = scores.blue;
+            }
+
+            const winnerName = document.getElementById('winnerName');
+            winnerName.textContent = winner === 'blue' ? 'Spieler Blau' : 'Spieler Rot';
+            winnerName.style.color = winner === 'blue' ? '#4a8af4' : '#f44a4a';
+            document.getElementById('winnerScore').textContent = winnerScore;
+
+            showScreen('winnerScreen');
+        }
+
+        // ===== TASTATUR-SHORTCUT (für schnelles Testen) =====
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'r' && e.ctrlKey) {
+                e.preventDefault();
+                resetGame();
+            }
+        });
+
+        console.log('🎮 GOTHIC Memory geladen!');
+        console.log('📁 Erwarte 16 Sound-Dateien: sound01.wav - sound16.wav');
+        console.log('🔊 Klick auf Karten spielt Sounds ab');
+        console.log('🔄 STRG+R = Neustart');
+    </script>
+</body>
+</html>
